@@ -18,7 +18,10 @@ export async function POST(req) {
     const visitante = body.visitante || "";
     const usuarioNombre = body.usuario_nombre || body.usuario || null;
     const tipo = body.tipo || "ficha";
-    const slug = body.slug || "general";
+
+    const rawSlug = typeof body.slug === "string" ? body.slug.trim() : "";
+    const slug = rawSlug && rawSlug.toLowerCase() !== "general" ? rawSlug : null;
+
     const producto = body.producto || null;
     const duracionSegundos = Number(body.duracion_segundos ?? body.duracion ?? 0) || 0;
 
