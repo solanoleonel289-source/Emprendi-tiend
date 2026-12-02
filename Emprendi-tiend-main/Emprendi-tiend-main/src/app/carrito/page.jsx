@@ -6,14 +6,12 @@ import { useCart } from "@/context/CartContext";
 import { getIdVisitante, registrarEvento, usePageTimeTracker } from "@/lib/visitor";
 
 export default function CarritoPage() {
-  const { cart, removeFromCart, clearCart, totalPrice, addToCart } = useCart();
+  const { cart, removeFromCart, totalPrice, addToCart } = useCart();
 
-  // Telemetría de tiempo seguido en pestaña de carrito
   usePageTimeTracker("general", "Carrito de Compras");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [regNombres, setRegNombres] = useState("");
-  const [regDni, setRegDni] = useState("");
   const [regTelefono, setRegTelefono] = useState("");
   const [recomendados, setRecomendados] = useState([]);
 
@@ -33,7 +31,9 @@ export default function CarritoPage() {
 
   const handleAddRecommended = (prod) => {
     registrarEvento(prod.tiendaSlug || "general", "producto", prod.nombre);
+    // 🔹 Pasamos también el id del producto para evitar colisiones
     addToCart({
+      id: prod.id,
       nombre: prod.nombre,
       precio: prod.precio,
       imagen: prod.imagen,
@@ -44,11 +44,12 @@ export default function CarritoPage() {
 
   const verificarRegistroYPagar = () => {
     try {
-      const usuarioRegistrado = JSON.parse(localStorage.getItem("usuarioEmprendiTienda"));
-      if (!usuarioRegistrado) {
+      // 🔹 Usamos sessionStorage (temporal) en lugar de localStorage persistente
+      const usuarioSesion = JSON.parse(sessionStorage.getItem("datosContactoPedido"));
+      if (!usuarioSesion?.nombres) {
         setModalOpen(true);
       } else {
-        procesarRedireccionWhatsApp(usuarioRegistrado);
+        procesarRedireccionWhatsApp(usuarioSesion);
       }
     } catch (e) {
       setModalOpen(true);
@@ -57,61 +58,61 @@ export default function CarritoPage() {
 
   const handleRegisterClient = (e) => {
     e.preventDefault();
-    const datosUsuario = {
+    // 🔹 Evitamos pedir/almacenar DNI en el navegador; solo guardamos datos mínimos de contacto en sesión
+    const datosContacto = {
       nombres: regNombres.trim(),
-      dni: regDni.trim(),
       telefono: regTelefono.trim(),
     };
 
     try {
-      localStorage.setItem("usuarioEmprendiTienda", JSON.stringify(datosUsuario));
+      sessionStorage.setItem("datosContactoPedido", JSON.stringify(datosContacto));
     } catch (err) {}
 
     setModalOpen(false);
-    procesarRedireccionWhatsApp(datosUsuario);
+    procesarRedireccionWhatsApp(datosContacto);
   };
 
- const procesarRedireccionWhatsApp = (usuario) => {
-  const nombreCliente = usuario?.nombres?.trim() || "Cliente";
-  const codigoPedido = `PED-${Date.now().toString().slice(-6)}`;
+  const procesarRedireccionWhatsApp = (usuario) => {
+    const nombreCliente = usuario?.nombres?.trim() || "Cliente";
+    const codigoPedido = `PED-${Date.now().toString().slice(-6)}`;
 
-  let total = 0;
-  let textoWhatsApp = `¡Hola! Soy *${nombreCliente}* (Ref: ${codigoPedido}).\nQuiero coordinar el pago de mi pedido en EMPRENDITIENDA:\n\n`;
+    let total = 0;
+    let textoWhatsApp = `¡Hola! Soy *${nombreCliente}* (Ref: ${codigoPedido}).\nQuiero coordinar el pago de mi pedido en EMPRENDITIENDA:\n\n`;
 
-  cart.forEach((producto) => {
-    const subtotal = producto.precio * producto.cantidad;
-    textoWhatsApp += `- ${producto.nombre} [${producto.negocioSlug}] (Cant: ${producto.cantidad}) - S/ ${subtotal.toFixed(2)}\n`;
-    total += subtotal;
-  });
-
-  textoWhatsApp += `\n*Total estimado: S/ ${total.toFixed(2)}*\n\n¿Cómo coordinamos el pago (Yape / PagoEfectivo)?`;
-
-  const numeroWhatsApp = process.env.NEXT_PUBLIC_WHATSAPP_ADMIN;
-
-  if (!numeroWhatsApp) {
-    console.error("Falta configurar NEXT_PUBLIC_WHATSAPP_ADMIN");
-    return;
-  }
-
-  const urlFinal = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(textoWhatsApp)}`;
-
-  try {
-    const solicitudesPendientes = JSON.parse(localStorage.getItem("solicitudesPendientes")) || [];
-    solicitudesPendientes.unshift({
-      codigo: codigoPedido,
-      fecha: new Date().toISOString(),
-      resumen: cart.map((p) => `${p.nombre} (x${p.cantidad})`).join(", "),
-      total: total.toFixed(2),
-      estado: "PENDIENTE_PAGO",
+    cart.forEach((producto) => {
+      const subtotal = producto.precio * producto.cantidad;
+      textoWhatsApp += `- ${producto.nombre} [${producto.negocioSlug}] (Cant: ${producto.cantidad}) - S/ ${subtotal.toFixed(2)}\n`;
+      total += subtotal;
     });
-    localStorage.setItem("solicitudesPendientes", JSON.stringify(solicitudesPendientes));
-  } catch (err) {
-    console.error("Error al guardar referencia local:", err);
-  }
 
-  window.open(urlFinal, "_blank", "noopener,noreferrer");
-};
-  
+    textoWhatsApp += `\n*Total estimado: S/ ${total.toFixed(2)}*\n\n¿Cómo coordinamos el pago (Yape / PagoEfectivo)?`;
+
+    const numeroWhatsApp = process.env.NEXT_PUBLIC_WHATSAPP_ADMIN;
+
+    if (!numeroWhatsApp) {
+      console.error("Falta configurar NEXT_PUBLIC_WHATSAPP_ADMIN");
+      return;
+    }
+
+    const urlFinal = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(textoWhatsApp)}`;
+
+    try {
+      const solicitudesPendientes = JSON.parse(localStorage.getItem("solicitudesPendientes")) || [];
+      solicitudesPendientes.unshift({
+        codigo: codigoPedido,
+        fecha: new Date().toISOString(),
+        resumen: cart.map((p) => `${p.nombre} (x${p.cantidad})`).join(", "),
+        total: total.toFixed(2),
+        estado: "PENDIENTE_PAGO",
+      });
+      localStorage.setItem("solicitudesPendientes", JSON.stringify(solicitudesPendientes));
+    } catch (err) {
+      console.error("Error al guardar referencia local:", err);
+    }
+
+    window.open(urlFinal, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <>
       <main className="container">
@@ -127,10 +128,13 @@ export default function CarritoPage() {
             {cart.length === 0 ? (
               <p className="intro-text">Tu carrito está vacío.</p>
             ) : (
-              cart.map((producto, index) => {
+              cart.map((producto) => {
                 const subtotal = (producto.precio || 0) * (producto.cantidad || 1);
+                // 🔹 Clave compuesta única por tienda e identificador
+                const itemKey = `${producto.negocioSlug}-${producto.id}`;
+
                 return (
-                  <div className="item-carrito" key={index}>
+                  <div className="item-carrito" key={itemKey}>
                     <div className="item-info-izq">
                       <img
                         src={producto.imagen || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50' viewBox='0 0 50 50'><rect width='50' height='50' fill='%23ccc'/></svg>"}
@@ -146,7 +150,8 @@ export default function CarritoPage() {
                       <span className="item-subtotal">S/ {subtotal.toFixed(2)}</span>
                       <button
                         type="button"
-                        onClick={() => removeFromCart(index)}
+                        // 🔹 Eliminamos usando id y negocioSlug
+                        onClick={() => removeFromCart(producto.id, producto.negocioSlug)}
                         className="btn-eliminar-item"
                       >
                         &times;
@@ -214,7 +219,7 @@ export default function CarritoPage() {
               {recomendados.map((prod) => (
                 <div
                   className="shop-card"
-                  key={prod.id || prod.nombre}
+                  key={`${prod.tiendaSlug}-${prod.id || prod.nombre}`}
                   style={{ width: "100%", maxWidth: "300px", minWidth: "unset", margin: "0 auto" }}
                 >
                   <div className="shop-image-container">
@@ -246,9 +251,9 @@ export default function CarritoPage() {
             <span className="cerrar-modal-usuario" onClick={() => setModalOpen(false)}>
               &times;
             </span>
-            <h3 style={{ marginTop: 0 }}>Registro de Seguridad</h3>
+            <h3 style={{ marginTop: 0 }}>Datos de Contacto</h3>
             <p style={{ fontSize: "14px", color: "#555" }}>
-              Por seguridad, debes registrar tus datos antes de continuar con el pago de tus productos.
+              Ingresa tu nombre y celular para coordinar la entrega y el pago de tu pedido.
             </p>
 
             <form id="formRegistroCliente" onSubmit={handleRegisterClient}>
@@ -257,23 +262,10 @@ export default function CarritoPage() {
                 <input
                   type="text"
                   id="reg-nombres"
-                  placeholder="Ej. Juan Pérez"
+                  placeholder="Ej. Usuario Prueba"
                   required
                   value={regNombres}
                   onChange={(e) => setRegNombres(e.target.value)}
-                />
-              </div>
-              <div className="campo-registro">
-                <label htmlFor="reg-dni">DNI (8 dígitos):</label>
-                <input
-                  type="text"
-                  id="reg-dni"
-                  maxLength={8}
-                  pattern="[0-9]{8}"
-                  placeholder="Ej. 71234567"
-                  required
-                  value={regDni}
-                  onChange={(e) => setRegDni(e.target.value)}
                 />
               </div>
               <div className="campo-registro">
@@ -283,14 +275,14 @@ export default function CarritoPage() {
                   id="reg-telefono"
                   maxLength={9}
                   pattern="[0-9]{9}"
-                  placeholder="Ej. 987654321"
+                  placeholder="Ej. 999999999"
                   required
                   value={regTelefono}
                   onChange={(e) => setRegTelefono(e.target.value)}
                 />
               </div>
               <button type="submit" className="btn btn-client" style={{ width: "100%" }}>
-                Guardar Datos y Continuar al Pago
+                Continuar al Pago
               </button>
             </form>
           </div>
