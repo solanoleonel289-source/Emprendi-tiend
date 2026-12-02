@@ -8,6 +8,7 @@ import { getIdVisitante, registrarEvento, usePageTimeTracker } from "@/lib/visit
 export default function CarritoPage() {
   const { cart, removeFromCart, totalPrice, addToCart } = useCart();
 
+  // Telemetría de tiempo seguido en pestaña de carrito
   usePageTimeTracker("general", "Carrito de Compras");
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -31,7 +32,6 @@ export default function CarritoPage() {
 
   const handleAddRecommended = (prod) => {
     registrarEvento(prod.tiendaSlug || "general", "producto", prod.nombre);
-    // 🔹 Pasamos también el id del producto para evitar colisiones
     addToCart({
       id: prod.id,
       nombre: prod.nombre,
@@ -44,7 +44,6 @@ export default function CarritoPage() {
 
   const verificarRegistroYPagar = () => {
     try {
-      // 🔹 Usamos sessionStorage (temporal) en lugar de localStorage persistente
       const usuarioSesion = JSON.parse(sessionStorage.getItem("datosContactoPedido"));
       if (!usuarioSesion?.nombres) {
         setModalOpen(true);
@@ -58,7 +57,6 @@ export default function CarritoPage() {
 
   const handleRegisterClient = (e) => {
     e.preventDefault();
-    // 🔹 Evitamos pedir/almacenar DNI en el navegador; solo guardamos datos mínimos de contacto en sesión
     const datosContacto = {
       nombres: regNombres.trim(),
       telefono: regTelefono.trim(),
@@ -96,6 +94,7 @@ export default function CarritoPage() {
 
     const urlFinal = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(textoWhatsApp)}`;
 
+    // Guardamos únicamente como solicitud pendiente (sin registrar compra ficticia)
     try {
       const solicitudesPendientes = JSON.parse(localStorage.getItem("solicitudesPendientes")) || [];
       solicitudesPendientes.unshift({
@@ -112,7 +111,7 @@ export default function CarritoPage() {
 
     window.open(urlFinal, "_blank", "noopener,noreferrer");
   };
-
+  
   return (
     <>
       <main className="container">
@@ -130,7 +129,6 @@ export default function CarritoPage() {
             ) : (
               cart.map((producto) => {
                 const subtotal = (producto.precio || 0) * (producto.cantidad || 1);
-                // 🔹 Clave compuesta única por tienda e identificador
                 const itemKey = `${producto.negocioSlug}-${producto.id}`;
 
                 return (
@@ -150,7 +148,6 @@ export default function CarritoPage() {
                       <span className="item-subtotal">S/ {subtotal.toFixed(2)}</span>
                       <button
                         type="button"
-                        // 🔹 Eliminamos usando id y negocioSlug
                         onClick={() => removeFromCart(producto.id, producto.negocioSlug)}
                         className="btn-eliminar-item"
                       >
@@ -253,7 +250,7 @@ export default function CarritoPage() {
             </span>
             <h3 style={{ marginTop: 0 }}>Datos de Contacto</h3>
             <p style={{ fontSize: "14px", color: "#555" }}>
-              Ingresa tu nombre y celular para coordinar la entrega y el pago de tu pedido.
+              Ingresa tus datos básicos para coordinar la entrega y el pago con el administrador.
             </p>
 
             <form id="formRegistroCliente" onSubmit={handleRegisterClient}>
