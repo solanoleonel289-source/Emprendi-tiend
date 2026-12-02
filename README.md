@@ -34,7 +34,7 @@ Plataforma web de comercio electrónico y catálogo multi-tienda desarrollada co
 
 ---
 
-## 🚀 Requisitos Previos y Configuración Local
+## Requisitos Previos y Configuración Local
 
 Asegúrate de contar con las siguientes herramientas instaladas en tu entorno de desarrollo:
 * **Node.js** (versión 18.17.0 o superior recomendada)
@@ -71,13 +71,13 @@ La aplicación estará disponible en tu navegador en la dirección: **[http://lo
 
 ---
 
-## 🔒 Privacidad y Cumplimiento Normativo
+## Privacidad y Cumplimiento Normativo
 * **Anonimización de Telemetría:** El seguimiento de eventos y tiempos de permanencia (`visitor.js`) opera mediante identificadores anónimos de visitante (`idVisitante`), excluyendo estrictamente cualquier dato personal identificable (PII) de los registros analíticos.
 * **Gestión Segura de Sesión:** Los datos de contacto temporales para la coordinación de pedidos se manejan de manera volátil en la sesión del navegador (`sessionStorage`), evitando almacenamiento persistente innecesario en equipos compartidos.
 
 ---
 
-## 👥 Créditos y Autoría
+## Créditos y Autoría
 * **Proyecto:** EMPRENDITIENDA — Sistema Multi-Tienda y Recomendación Inteligente
 * **Autoría:** Sebasthian Rodriguez Cordova, Leonel Solano Amante, Flor Soncco Alarcon, Maikol Torres Leon, Andres Copara Soncco
 * **Institución / Contexto:** Ingeniería Informática — Universidad Peruana Cayetano Heredia (UPCH)
