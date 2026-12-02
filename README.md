@@ -4,7 +4,7 @@ Plataforma web de comercio electrónico y catálogo multi-tienda desarrollada co
 
 ---
 
-## 🛠️ Tecnologías y Stack
+## Tecnologías y Stack
 * **Framework:** Next.js (App Router, Server Actions y API Routes)
 * **Lenguaje:** JavaScript (ES6+) / React (Hooks y Context API)
 * **Estilos:** CSS Modules / Estilos globales responsivos
