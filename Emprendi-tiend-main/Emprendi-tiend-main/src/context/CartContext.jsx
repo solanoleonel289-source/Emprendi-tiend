@@ -37,16 +37,21 @@ export function CartProvider({ children }) {
   };
 
   const addToCart = (producto) => {
-    const existingIndex = cart.findIndex((item) => item.nombre === producto.nombre);
+    const existingIndex = cart.findIndex((item) => item.id === producto.id && item.negocioSlug === producto.slug);
+
     let updated;
 
     if (existingIndex > -1) {
-      updated = [...cart];
-      updated[existingIndex].cantidad += 1;
+      updated = cart.map((item, index) =>
+        index === existingIndex
+          ? { ...item, cantidad: item.cantidad + 1 }
+          : item
+      );
     } else {
       updated = [
         ...cart,
         {
+          id: producto.id,
           nombre: producto.nombre,
           precio: producto.precio,
           imagen: producto.imagen,
