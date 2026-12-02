@@ -71,36 +71,47 @@ export default function CarritoPage() {
     procesarRedireccionWhatsApp(datosUsuario);
   };
 
-  const procesarRedireccionWhatsApp = (usuario) => {
-    let total = 0;
-    let textoWhatsApp = `¡Hola! Soy *${usuario.nombres}* (DNI: ${usuario.dni} | Tel: ${usuario.telefono}).\nQuiero finalizar el pago seguro de mi pedido en EMPRENDITIENDA:\n\n`;
+ const procesarRedireccionWhatsApp = (usuario) => {
+  const nombreCliente = usuario?.nombres?.trim() || "Cliente";
+  const codigoPedido = `PED-${Date.now().toString().slice(-6)}`;
 
-    cart.forEach((producto) => {
-      const subtotal = producto.precio * producto.cantidad;
-      textoWhatsApp += `- ${producto.nombre} (Cant: ${producto.cantidad}) - S/ ${subtotal.toFixed(2)}\n`;
-      total += subtotal;
+  let total = 0;
+  let textoWhatsApp = `¡Hola! Soy *${nombreCliente}* (Ref: ${codigoPedido}).\nQuiero coordinar el pago de mi pedido en EMPRENDITIENDA:\n\n`;
+
+  cart.forEach((producto) => {
+    const subtotal = producto.precio * producto.cantidad;
+    textoWhatsApp += `- ${producto.nombre} [${producto.negocioSlug}] (Cant: ${producto.cantidad}) - S/ ${subtotal.toFixed(2)}\n`;
+    total += subtotal;
+  });
+
+  textoWhatsApp += `\n*Total estimado: S/ ${total.toFixed(2)}*\n\n¿Cómo coordinamos el pago (Yape / PagoEfectivo)?`;
+
+  const numeroWhatsApp = process.env.NEXT_PUBLIC_WHATSAPP_ADMIN;
+
+  if (!numeroWhatsApp) {
+    console.error("Falta configurar NEXT_PUBLIC_WHATSAPP_ADMIN");
+    return;
+  }
+
+  const urlFinal = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(textoWhatsApp)}`;
+
+  try {
+    const solicitudesPendientes = JSON.parse(localStorage.getItem("solicitudesPendientes")) || [];
+    solicitudesPendientes.unshift({
+      codigo: codigoPedido,
+      fecha: new Date().toISOString(),
+      resumen: cart.map((p) => `${p.nombre} (x${p.cantidad})`).join(", "),
+      total: total.toFixed(2),
+      estado: "PENDIENTE_PAGO",
     });
+    localStorage.setItem("solicitudesPendientes", JSON.stringify(solicitudesPendientes));
+  } catch (err) {
+    console.error("Error al guardar referencia local:", err);
+  }
 
-    textoWhatsApp += `\n*Total a pagar: S/ ${total.toFixed(2)}*\n\n¿Cómo coordinamos el pago seguro (Yape / PagoEfectivo)?`;
-
-    const numeroWhatsApp = process.env.NEXT_PUBLIC_WHATSAPP_ADMIN || "51944403086";
-    const urlFinal = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(textoWhatsApp)}`;
-
-    try {
-      let historial = JSON.parse(localStorage.getItem("comprasRealizadas")) || [];
-      const resumenNombres = cart.map((p) => `${p.nombre} (x${p.cantidad})`).join(", ");
-      historial.unshift({
-        fecha: new Date().toLocaleDateString(),
-        resumen: resumenNombres,
-        total: total.toFixed(2),
-      });
-      localStorage.setItem("comprasRealizadas", JSON.stringify(historial));
-    } catch (err) {}
-
-    clearCart();
-    window.open(urlFinal, "_blank");
-  };
-
+  window.open(urlFinal, "_blank", "noopener,noreferrer");
+};
+  
   return (
     <>
       <main className="container">
