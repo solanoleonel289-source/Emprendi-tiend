@@ -37,7 +37,9 @@ export function CartProvider({ children }) {
   };
 
   const addToCart = (producto) => {
-    const existingIndex = cart.findIndex((item) => item.id === producto.id && item.negocioSlug === producto.slug);
+    const existingIndex = cart.findIndex(
+      (item) => item.id === producto.id && item.negocioSlug === producto.slug
+    );
 
     let updated;
 
@@ -68,18 +70,25 @@ export function CartProvider({ children }) {
     }
   };
 
-  const removeFromCart = (index) => {
-    const updated = cart.filter((_, i) => i !== index);
+  // 🔹 Modificado: Ahora recibe id y slug para eliminar con precisión
+  const removeFromCart = (id, slug) => {
+    const updated = cart.filter(
+      (item) => !(item.id === id && item.negocioSlug === slug)
+    );
     saveCart(updated);
   };
 
-  const updateQuantity = (index, quantity) => {
+  // 🔹 Modificado: Ahora busca por id y slug en lugar del índice numérico
+  const updateQuantity = (id, slug, quantity) => {
     if (quantity <= 0) {
-      removeFromCart(index);
+      removeFromCart(id, slug);
       return;
     }
-    const updated = [...cart];
-    updated[index].cantidad = quantity;
+    const updated = cart.map((item) =>
+      item.id === id && item.negocioSlug === slug
+        ? { ...item, cantidad: quantity }
+        : item
+    );
     saveCart(updated);
   };
 
