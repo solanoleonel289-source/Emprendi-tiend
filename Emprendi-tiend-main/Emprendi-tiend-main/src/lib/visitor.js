@@ -34,18 +34,6 @@ export function desactivarSeguimiento() {
   } catch (e) {}
 }
 
-export function getNombreUsuarioLocal() {
-  if (typeof window === "undefined") return "";
-  try {
-    const raw = localStorage.getItem("usuarioEmprendiTienda");
-    if (!raw) return "";
-    const parsed = JSON.parse(raw);
-    return parsed?.nombres || "";
-  } catch (e) {
-    return "";
-  }
-}
-
 export async function registrarEvento(slug, tipo, producto, duracionSegundos = 0) {
   if (typeof window === "undefined" || !isSeguimientoActivo()) return;
 
@@ -57,15 +45,13 @@ export async function registrarEvento(slug, tipo, producto, duracionSegundos = 0
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         visitante: getIdVisitante(),
-        usuario_nombre: getNombreUsuarioLocal(),
-        slug: slug || "general",
+        slug: slug || null,
         tipo: tipo || "ficha",
         producto: producto || "",
         duracion_segundos: duracion,
       }),
     });
   } catch (err) {
-    // Silently continue
   }
 }
 
@@ -73,12 +59,11 @@ export function registrarTiempo(slug, productoOContexto, duracionSegundos) {
   if (typeof window === "undefined" || !isSeguimientoActivo()) return;
 
   const duracion = Math.max(0, Math.round(Number(duracionSegundos) || 0));
-  if (duracion < 2) return; // Ignorar parpadeos menores a 2 segundos
+  if (duracion < 2) return;
 
   const payload = JSON.stringify({
     visitante: getIdVisitante(),
-    usuario_nombre: getNombreUsuarioLocal(),
-    slug: slug || "general",
+    slug: slug || null,
     tipo: "tiempo",
     producto: productoOContexto || "permanencia",
     duracion_segundos: duracion,
@@ -97,7 +82,6 @@ export function registrarTiempo(slug, productoOContexto, duracionSegundos) {
       }).catch(() => {});
     }
   } catch (e) {
-    // Silently continue
   }
 }
 
@@ -110,10 +94,10 @@ export function usePageTimeTracker(slug, nombrePestana) {
 
     const flushTiempo = () => {
       if (yaRegistrado) return;
-      const segundos = Math.round((Date.now() - startTime) / 1000);
+      constsegundos = Math.round((Date.now() - startTime) / 1000);
       if (segundos >= 3) {
         yaRegistrado = true;
-        registrarTiempo(slug || "general", nombrePestana || "Pestaña", segundos);
+        registrarTiempo(slug || null, nombrePestana || "Pestaña", segundos);
       }
     };
 
@@ -151,7 +135,7 @@ export function iniciarMedicionProducto(slug, nombreProducto) {
     registrado = true;
     const segundos = Math.round((Date.now() - inicio) / 1000);
     if (segundos >= 3) {
-      registrarTiempo(slug || "general", nombreProducto, segundos);
+      registrarTiempo(slug || null, nombreProducto, segundos);
     }
   };
 }
